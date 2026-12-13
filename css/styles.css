@@ -1,0 +1,211 @@
+/* ==========================================================================
+   SmartMark — Modern UI/UX Stylesheet (Modular CSS)
+   ========================================================================== */
+
+:root {
+    --bg-main: #f4f6fb;
+    --bg-surface: rgba(255, 255, 255, 0.88);
+    --bg-surface-solid: #ffffff;
+    --bg-surface-hover: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --border-color: rgba(226, 232, 240, 0.9);
+    --accent-primary: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --card-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04), 0 2px 4px -2px rgba(15, 23, 42, 0.02);
+    --card-shadow-hover: 0 16px 28px -6px rgba(79, 70, 229, 0.14), 0 6px 12px -4px rgba(15, 23, 42, 0.05);
+}
+
+html.dark {
+    --bg-main: #070b14;
+    --bg-surface: rgba(22, 30, 49, 0.82);
+    --bg-surface-solid: #161e31;
+    --bg-surface-hover: #1e2942;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #64748b;
+    --border-color: rgba(51, 65, 85, 0.75);
+    --accent-primary: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-soft: rgba(99, 102, 241, 0.16);
+    --card-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.35);
+    --card-shadow-hover: 0 16px 32px -6px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(99, 102, 241, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+}
+
+.font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+/* Brillo ambiental superior moderno */
+.ambient-glow {
+    position: fixed;
+    top: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 900px;
+    height: 360px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(139, 92, 246, 0.06) 45%, transparent 70%);
+    z-index: -1;
+}
+
+.app-header {
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
+}
+
+.app-surface {
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-color);
+}
+
+.app-surface-elevated {
+    background-color: var(--bg-surface-solid);
+    border: 1px solid var(--border-color);
+}
+
+/* Tarjetas de marcadores */
+.bookmark-card {
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.bookmark-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--card-shadow-hover);
+    border-color: var(--accent-primary);
+}
+
+.bookmark-card.selected-card {
+    border-color: var(--accent-primary);
+    background-color: var(--accent-soft);
+}
+
+/* Botones y píldoras */
+.pill-tab {
+    background-color: var(--bg-surface-solid);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    transition: all 0.18s ease;
+}
+
+.pill-tab:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+/* Items del Sidebar de Clasificaciones */
+.nav-cat-item {
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    transition: all 0.18s ease;
+}
+
+.nav-cat-item:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.nav-cat-item.active {
+    background-color: var(--accent-primary);
+    color: #ffffff;
+    box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.45);
+}
+
+.nav-cat-item.active-adult {
+    background-color: #e11d48;
+    color: #ffffff;
+    box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.45);
+}
+
+/* Selector inline de categoría dentro de cada tarjeta */
+.inline-cat-select {
+    appearance: none;
+    background-image: none;
+    cursor: pointer;
+}
+
+.inline-cat-select:hover {
+    filter: brightness(0.95);
+}
+
+/* Modo discreto +18 */
+.adult-blur {
+    filter: blur(5px);
+    user-select: none;
+    transition: filter 0.2s ease;
+}
+.bookmark-card:hover .adult-blur {
+    filter: blur(0);
+}
+
+/* Scrollbars estilizados */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* Animaciones */
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes slideUpCenter {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.animate-card {
+    animation: fadeInScale 0.22s ease forwards;
+}
+
+.animate-slide-up {
+    animation: slideUpCenter 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}

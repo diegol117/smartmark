@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMark — Intelligent Browser Bookmark Manager & HTML Editor</title>
+
+    <!-- SEO & Metadatos -->
+    <meta name="description" content="SmartMark es un gestor e importador inteligente de marcadores (bookmarks) de navegador. Importa, clasifica automáticamente, crea categorías personalizadas, edita en lote, elimina duplicados y exporta tus favoritos en HTML o JSON 100% privado.">
+    <meta name="keywords" content="bookmark manager, gestor de marcadores, importar favoritos chrome, exportar bookmarks html, netscape bookmark file, organizador de enlaces, browser favorites editor, smartmark">
+    <meta name="author" content="Diego M. Linares A.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://diegol117.github.io/smartmark/">
+
+    <!-- Favicon SVG Embebido -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 16h24a4 4 0 0 1 4 4v30l-16-9-16 9V20a4 4 0 0 1 4-4z' fill='%23ffffff'/%3E%3Cpath d='M27 29l4 4 7-8' stroke='%234f46e5' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://diegol117.github.io/smartmark/">
+    <meta property="og:title" content="SmartMark — Intelligent Browser Bookmark Manager">
+    <meta property="og:description" content="Importa, clasifica inteligentemente, crea tus propias categorías, edita y exporta marcadores HTML sin subir datos a la nube.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SmartMark — Intelligent Browser Bookmark Manager">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "SmartMark",
+      "url": "https://diegol117.github.io/smartmark/",
+      "description": "Gestor inteligente e importador de favoritos de navegador con clasificación heurística y categorías personalizadas.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "All",
+      "inLanguage": ["es", "en"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": {
+        "@type": "Person",
+        "name": "Diego M. Linares A.",
+        "url": "https://diegol117.github.io/"
+      }
+    }
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Estilos Modulares Propios -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Fondo decorativo sutil -->
+    <div class="ambient-glow pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Overlay Drag & Drop -->
+    <div id="drop-zone-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md border-4 border-dashed border-indigo-400 m-4 rounded-3xl pointer-events-none">
+        <div class="text-center text-white p-8 max-w-md">
+            <div class="w-20 h-20 rounded-3xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center mx-auto mb-5 animate-bounce">
+                <i data-lucide="file-up" class="w-10 h-10 text-indigo-300"></i>
+            </div>
+            <p class="text-2xl font-bold font-display" data-i18n="dropTitle">Suelta tu archivo de marcadores aquí</p>
+            <p class="text-sm text-indigo-200 mt-2" data-i18n="dropSubtitle">Compatible con archivos .html y .htm de Chrome, Firefox, Edge, Brave u Opera</p>
+        </div>
+    </div>
+
+    <!-- Notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- Barra de Acciones en Lote (Flotante inferior cuando hay seleccionados) -->
+    <div id="bulk-action-bar" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-xl app-surface-elevated animate-slide-up">
+        <div class="flex items-center gap-2 pr-2 border-r" style="border-color: var(--border-color);">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center" id="bulk-count">0</span>
+            <span class="text-xs sm:text-sm font-semibold whitespace-nowrap" data-i18n="bulkSelected">seleccionados</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <select id="bulk-category-select" class="px-3 py-1.5 rounded-xl text-xs font-medium border outline-none cursor-pointer" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
+                <!-- Opciones pobladas dinámicamente -->
+            </select>
+            <button id="btn-bulk-move" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-all">
+                <i data-lucide="folder-input" class="w-3.5 h-3.5"></i>
+                <span data-i18n="bulkMove">Mover</span>
+            </button>
+            <button id="btn-bulk-delete" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline" data-i18n="bulkDelete">Eliminar</span>
+            </button>
+            <button id="btn-bulk-cancel" class="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700" style="color: var(--text-muted);" data-i18n-title="btnCancel" title="Cancelar selección">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Glassmorphism -->
+    <header class="sticky top-0 z-30 backdrop-blur-xl app-header border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Identidad -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 flex-shrink-0">
+                    <i data-lucide="bookmark-check" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-extrabold tracking-tight leading-tight font-display truncate">SmartMark</h1>
+                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span data-i18n="badgeLocal">100% Local</span>
+                        </span>
+                    </div>
+                    <p class="text-[11px] truncate flex items-center gap-1.5" style="color: var(--text-muted);">
+                        <i data-lucide="file-code-2" class="w-3 h-3 inline"></i>
+                        <span id="source-file-label">favoritos_ejemplo.html</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles Globales -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <!-- Idioma -->
+                <div class="inline-flex rounded-xl p-0.5 border" style="background-color: var(--bg-main); border-color: var(--border-color);" role="group">
+                    <button id="btn-lang-es" class="px-2 py-1 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white">ES</button>
+                    <button id="btn-lang-en" class="px-2 py-1 rounded-lg text-xs font-bold transition-all" style="color: var(--text-secondary);">EN</button>
+                </div>
+
+                <!-- Privacidad +18 -->
+                <button id="btn-toggle-adult" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium pill-tab">
+                    <i data-lucide="eye-off" id="adult-toggle-icon" class="w-4 h-4 text-rose-500"></i>
+                    <span id="adult-toggle-label" class="hidden xl:inline">+18: Oculto</span>
+                </button>
+
+                <!-- Gestionar Categorías Personalizadas -->
+                <button id="btn-open-categories-modal" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium pill-tab hover:border-violet-400" data-i18n-title="manageCatsTooltip" title="Crear o editar clasificaciones">
+                    <i data-lucide="folder-cog" class="w-4 h-4 text-violet-500"></i>
+                    <span class="hidden lg:inline" data-i18n="btnCategories">Clasificaciones</span>
+                </button>
+
+                <!-- Importar HTML -->
+                <label for="file-import-input" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium pill-tab hover:border-indigo-400" data-i18n-title="importTooltip" title="Importar archivo HTML">
+                    <i data-lucide="upload" class="w-4 h-4 text-indigo-500"></i>
+                    <span class="hidden md:inline" data-i18n="btnImport">Importar</span>
+                </label>
+                <input type="file" id="file-import-input" accept=".html,.htm" class="hidden">
+
+                <!-- Nuevo Marcador -->
+                <button id="btn-open-add-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20 transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline" data-i18n="btnNew">Nuevo</span>
+                </button>
+
+                <!-- Exportar Dropdown / Botones -->
+                <div class="relative inline-block">
+                    <button id="btn-export-menu" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium pill-tab" data-i18n-title="exportTooltip" title="Exportar favoritos">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-500"></i>
+                        <span class="hidden md:inline" data-i18n="btnExport">Exportar</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60"></i>
+                    </button>
+                    <div id="export-dropdown" class="hidden absolute right-0 mt-2 w-52 rounded-2xl shadow-xl border p-1.5 z-40 app-surface-elevated animate-card">
+                        <button id="btn-export-html" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-left hover:bg-indigo-500/10 transition-colors">
+                            <i data-lucide="file-code" class="w-4 h-4 text-indigo-500"></i>
+                            <div>
+                                <p class="font-semibold" data-i18n="exportHtmlOption">Exportar HTML</p>
+                                <p class="text-[10px]" style="color: var(--text-muted);" data-i18n="exportHtmlSub">Chrome, Firefox, Edge</p>
+                            </div>
+                        </button>
+                        <button id="btn-export-json" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-left hover:bg-emerald-500/10 transition-colors mt-1">
+                            <i data-lucide="file-json" class="w-4 h-4 text-emerald-500"></i>
+                            <div>
+                                <p class="font-semibold" data-i18n="exportJsonOption">Respaldo JSON</p>
+                                <p class="text-[10px]" style="color: var(--text-muted);" data-i18n="exportJsonSub">Incluye reglas y carpetas</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tema -->
+                <button id="btn-theme-toggle" class="p-2 rounded-xl pill-tab" data-i18n-title="themeTooltip" title="Cambiar tema">
+                    <i data-lucide="moon" id="theme-icon-dark" class="w-4 h-4"></i>
+                    <i data-lucide="sun" id="theme-icon-light" class="w-4 h-4 hidden text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Layout Principal: Sidebar de Clasificaciones + Área de Trabajo -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full flex flex-col lg:flex-row gap-6">
+
+        <!-- Sidebar Izquierdo: Clasificaciones Inteligentes y Personalizadas -->
+        <aside class="w-full lg:w-64 flex-shrink-0 space-y-4">
+            <div class="app-surface rounded-2xl p-3.5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);" data-i18n="sidebarTitle">Clasificaciones</h2>
+                    <button id="btn-quick-add-cat" class="p-1 rounded-lg hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 transition-colors" data-i18n-title="addCatTooltip" title="Nueva clasificación personalizada">
+                        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Lista vertical en desktop / scroll horizontal en móvil -->
+                <nav id="category-nav-container" aria-label="Categorías de marcadores" class="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                    <!-- Generado dinámicamente por JS -->
+                </nav>
+
+                <div class="pt-2 border-t hidden lg:block" style="border-color: var(--border-color);">
+                    <button id="btn-reclassify-all" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium pill-tab hover:border-indigo-500">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        <span data-i18n="btnReclassifyAll">Re-clasificar todo (IA Reglas)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tarjeta Resumen de Confianza del Clasificador -->
+            <div class="hidden lg:block app-surface rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                    <span data-i18n="smartEngineTitle">Motor Heurístico Activo</span>
+                </div>
+                <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);" data-i18n="smartEngineDesc">
+                    Analiza dominio, ruta URL, título, extensión de archivo, carpeta original del navegador y tus palabras clave personalizadas.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Área Principal de Contenido -->
+        <main class="flex-1 min-w-0 space-y-5">
+
+            <!-- Barra de Búsqueda, Filtros y Controles -->
+            <section class="app-surface rounded-2xl p-4 shadow-sm space-y-3.5">
+                <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <!-- Buscador -->
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--text-muted);"></i>
+                        <input 
+                            type="text" 
+                            id="search-input" 
+                            data-i18n-placeholder="searchPlaceholder"
+                            placeholder="Buscar por título, dominio, carpeta original o URL..." 
+                            class="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none border transition-all focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                            style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);"
+                        >
+                        <button id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700" style="color: var(--text-muted);">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Acciones Rápidas de Vista y Limpieza -->
+                    <div class="flex flex-wrap items-center gap-2 justify-between md:justify-end">
+                        <!-- Seleccionar todos visibles -->
+                        <button id="btn-select-all" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium pill-tab" data-i18n-title="selectAllTooltip" title="Seleccionar visibles para edición en lote">
+                            <i data-lucide="check-square" class="w-3.5 h-3.5 text-indigo-500"></i>
+                            <span class="hidden sm:inline" data-i18n="btnSelectAll">Seleccionar</span>
+                        </button>
+
+                        <!-- Limpiar Duplicados -->
+                        <button id="btn-deduplicate" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium pill-tab hover:border-amber-500/50">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                            <span id="dedup-label">Duplicados (0)</span>
+                        </button>
+
+                        <!-- Orden -->
+                        <select 
+                            id="sort-select" 
+                            class="px-3 py-2.5 rounded-xl text-xs sm:text-sm outline-none border cursor-pointer focus:border-indigo-500"
+                            style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);"
+                        >
+                            <option value="newest" data-i18n="sortNewest">Más recientes</option>
+                            <option value="oldest" data-i18n="sortOldest">Más antiguos</option>
+                            <option value="az" data-i18n="sortAz">Título (A - Z)</option>
+                            <option value="za" data-i18n="sortZa">Título (Z - A)</option>
+                            <option value="domain" data-i18n="sortDomain">Por dominio</option>
+                        </select>
+
+                        <!-- Vista Cuadrícula / Lista -->
+                        <div class="inline-flex rounded-xl p-1 border" style="background-color: var(--bg-main); border-color: var(--border-color);">
+                            <button id="btn-view-grid" class="p-1.5 rounded-lg bg-indigo-600 text-white transition-all" data-i18n-title="gridTooltip" title="Vista cuadrícula">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            </button>
+                            <button id="btn-view-list" class="p-1.5 rounded-lg transition-all" style="color: var(--text-secondary);" data-i18n-title="listTooltip" title="Vista lista">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Banner +18 -->
+            <div id="adult-section-banner" class="hidden rounded-2xl p-3.5 border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+                    <i data-lucide="shield-alert" class="w-5 h-5 flex-shrink-0"></i>
+                    <p class="text-xs sm:text-sm font-medium" data-i18n="adultBannerText">
+                        Sección +18 / Contenido Adulto. Pasa el cursor sobre una tarjeta para quitar el desenfoque.
+                    </p>
+                </div>
+                <button id="btn-toggle-blur-in-banner" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors whitespace-nowrap" data-i18n="btnToggleBlur">
+                    Alternar desenfoque
+                </button>
+            </div>
+
+            <!-- Barra de Estado -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-1" style="color: var(--text-secondary);">
+                <div class="flex items-center gap-2">
+                    <span id="active-category-badge" class="font-bold text-indigo-600 dark:text-indigo-400">Todas</span>
+                    <span>•</span>
+                    <p id="results-counter">Mostrando 0 marcadores</p>
+                </div>
+                <button id="btn-reset-sample" class="hover:underline text-indigo-500 font-medium hidden" data-i18n="btnResetSample">Restaurar datos de ejemplo</button>
+            </div>
+
+            <!-- Grid / Lista de Marcadores -->
+            <section id="bookmarks-container" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+
+            <!-- Estado Vacío -->
+            <div id="empty-state" class="hidden app-surface rounded-2xl p-12 text-center max-w-lg mx-auto my-8">
+                <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center" style="background-color: var(--accent-soft); color: var(--accent-primary);">
+                    <i data-lucide="search-x" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-base font-semibold mb-1" data-i18n="emptyTitle">No se encontraron marcadores</h3>
+                <p class="text-sm mb-5" style="color: var(--text-secondary);" data-i18n="emptySubtitle">No hay enlaces que coincidan con tu búsqueda o clasificación actual.</p>
+                <button id="btn-clear-filters" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors" data-i18n="btnClearFilters">
+                    Limpiar filtros
+                </button>
+            </div>
+
+            <!-- Sección SEO Informativa -->
+            <section aria-labelledby="about-heading" class="app-surface rounded-2xl p-6 mt-8 space-y-4">
+                <div class="space-y-1.5">
+                    <h2 id="about-heading" class="text-base sm:text-lg font-bold font-display" data-i18n="seoHeading">
+                        Sobre SmartMark: Importador, Clasificador Inteligente y Editor de Favoritos
+                    </h2>
+                    <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);" data-i18n="seoDescription">
+                        SmartMark analiza tus archivos HTML de marcadores (Chrome, Firefox, Edge, Brave), detecta automáticamente su temática mediante reglas heurísticas y carpetas de origen, permite crear tus propias clasificaciones con palabras clave personalizadas, reclasificar enlaces en lote y exportar un archivo limpio listo para cualquier navegador.
+                    </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer con Enlaces del Autor -->
+    <footer class="app-surface border-t mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-left">
+                <p class="text-sm font-bold font-display">SmartMark — <span style="color: var(--text-secondary);" class="font-normal" data-i18n="footerTagline">Gestor Inteligente de Favoritos</span></p>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);" data-i18n="footerAuthor">Desarrollado por Diego M. Linares A.</p>
+            </div>
+
+            <nav aria-label="Enlaces del autor" class="flex flex-wrap items-center justify-center gap-2.5">
+                <a href="https://github.com/diegol117/smartmark" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium pill-tab hover:border-indigo-500">
+                    <i data-lucide="github" class="w-4 h-4"></i>
+                    <span data-i18n="linkGithub">Repositorio en GitHub</span>
+                </a>
+                <a href="https://www.linkedin.com/in/diegolinares117/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium pill-tab hover:border-sky-500">
+                    <i data-lucide="linkedin" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+                    <span data-i18n="linkLinkedin">LinkedIn del Autor</span>
+                </a>
+                <a href="https://diegol117.github.io/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium pill-tab hover:border-emerald-500">
+                    <i data-lucide="globe" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span data-i18n="linkPortfolio">Página Principal</span>
+                </a>
+            </nav>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: Agregar / Editar Marcador -->
+    <div id="bookmark-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="app-surface-elevated rounded-2xl w-full max-w-md p-6 shadow-2xl border animate-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="modal-title" class="text-lg font-bold font-display" data-i18n="modalAddTitle">Agregar Nuevo Marcador</h2>
+                <button id="btn-close-modal" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700" style="color: var(--text-muted);">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="bookmark-form" class="space-y-4">
+                <input type="hidden" id="edit-bookmark-id" value="">
+                <div>
+                    <label for="new-title" class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);" data-i18n="fieldTitle">Título del enlace</label>
+                    <input type="text" id="new-title" required data-i18n-placeholder="fieldTitlePlaceholder" placeholder="Ej: Documentación de JavaScript" class="w-full px-3.5 py-2.5 rounded-xl text-sm border outline-none focus:border-indigo-500" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
+                </div>
+                <div>
+                    <label for="new-url" class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);" data-i18n="fieldUrl">URL (Dirección web)</label>
+                    <input type="url" id="new-url" required placeholder="https://developer.mozilla.org/" class="w-full px-3.5 py-2.5 rounded-xl text-sm border outline-none focus:border-indigo-500" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
+                </div>
+                <div>
+                    <label for="new-category" class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);" data-i18n="fieldCategory">Clasificación</label>
+                    <select id="new-category" class="w-full px-3.5 py-2.5 rounded-xl text-sm border outline-none focus:border-indigo-500" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);"></select>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-modal" class="px-4 py-2 rounded-xl text-sm font-medium pill-tab" data-i18n="btnCancel">Cancelar</button>
+                    <button type="submit" id="btn-submit-modal" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm" data-i18n="btnSave">Guardar Marcador</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Gestor de Clasificaciones Personalizadas -->
+    <div id="categories-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="app-surface-elevated rounded-2xl w-full max-w-lg p-6 shadow-2xl border animate-card max-h-[90vh] flex flex-col" role="dialog" aria-modal="true">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                        <i data-lucide="folder-cog" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold font-display" data-i18n="catModalTitle">Clasificaciones Personalizadas</h2>
+                        <p class="text-xs" style="color: var(--text-muted);" data-i18n="catModalSubtitle">Crea categorías propias y define palabras clave para auto-clasificación</p>
+                    </div>
+                </div>
+                <button id="btn-close-cat-modal" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700" style="color: var(--text-muted);">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Formulario Crear Nueva Clasificación -->
+            <form id="create-category-form" class="p-4 rounded-xl border space-y-3 mb-4" style="background-color: var(--bg-main); border-color: var(--border-color);">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="custom-cat-name" class="block text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--text-secondary);" data-i18n="catNameLabel">Nombre de la clasificación</label>
+                        <input type="text" id="custom-cat-name" required data-i18n-placeholder="catNamePlaceholder" placeholder="Ej: Inteligencia Artificial / Dev" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border outline-none focus:border-indigo-500" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--text-primary);">
+                    </div>
+                    <div>
+                        <label for="custom-cat-color" class="block text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--text-secondary);" data-i18n="catColorLabel">Color</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="custom-cat-color" value="#6366f1" class="w-10 h-9 rounded-lg cursor-pointer border-0 bg-transparent">
+                            <select id="custom-cat-icon" class="flex-1 px-2 py-2 rounded-xl text-xs border outline-none" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--text-primary);">
+                                <option value="folder">📁 Folder</option>
+                                <option value="code-2">💻 Code</option>
+                                <option value="cpu">🤖 AI / Tech</option>
+                                <option value="briefcase">💼 Work</option>
+                                <option value="music">🎵 Music</option>
+                                <option value="gamepad-2">🎮 Gaming</option>
+                                <option value="star">⭐ Star</option>
+                                <option value="bookmark">🔖 Tag</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label for="custom-cat-keywords" class="block text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--text-secondary);" data-i18n="catKeywordsLabel">Palabras clave de auto-detección (separadas por coma)</label>
+                    <input type="text" id="custom-cat-keywords" data-i18n-placeholder="catKeywordsPlaceholder" placeholder="Ej: github, stackoverflow, openai, python, docker" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border outline-none focus:border-indigo-500" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--text-primary);">
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-all">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="btnCreateCat">Crear Clasificación</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Listado de Clasificaciones Existentes -->
+            <div class="overflow-y-auto space-y-2 pr-1 flex-1" id="custom-categories-list"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Modo de Importación -->
+    <div id="import-mode-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="app-surface-elevated rounded-2xl w-full max-w-md p-6 shadow-2xl border animate-card" role="dialog" aria-modal="true">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold font-display" data-i18n="importModalTitle">Importar archivo de favoritos</h3>
+                    <p id="import-modal-filename" class="text-xs" style="color: var(--text-muted);"></p>
+                </div>
+            </div>
+            <p id="import-modal-summary" class="text-sm mb-3" style="color: var(--text-secondary);"></p>
+            <div id="import-preview-badges" class="flex flex-wrap gap-1.5 mb-5"></div>
+            <div class="flex flex-col sm:flex-row gap-2 justify-end">
+                <button id="btn-import-cancel" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium pill-tab" data-i18n="btnCancel">Cancelar</button>
+                <button id="btn-import-merge" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white" data-i18n="btnImportMerge">Fusionar con actuales</button>
+                <button id="btn-import-replace" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white" data-i18n="btnImportReplace">Reemplazar lista</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Módulos JavaScript (ES Modules) -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
